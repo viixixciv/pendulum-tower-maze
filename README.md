@@ -6,11 +6,15 @@
 
 **Pendulum Tower** — a clockwork gravity maze. Eight seeded floors of brass
 walls and turning gears: walk with arrow keys, WASD, or a click, then press
-**Q / E** to rotate gravity and slide until a wall catches you. Take the
-golden key-cog, ring the bell door, collect cogs off the shortest route, and
-mind the pendulums — they bite every third tick. The tower map fills as you
-walk; every run is timed, every move and gravity turn counted against par,
-with hints (+10s), undo, pause, and synthesized clockwork sound. Fully
+**Q / E** to rotate gravity and slide until a wall catches you. The teal
+fall line and landing ring show the exact drop first, Q / E rings preview
+both rotations, and **Space** drops along the gravity you already set — a
+long shaft for one turn, if no pendulum is biting on it. A brass thread
+marks the route you really took. Take the golden key-cog, ring the bell
+door, collect cogs off the shortest route, and mind the pendulums — they
+bite every third tick. The tower map fills as you walk; every run is timed,
+every move and gravity turn counted against par, with hints (+10s), undo,
+pause, and synthesized clockwork sound. Fully
 offline: static files under `game/`, no network, no assets, all art and audio
 drawn and synthesized in code.
 

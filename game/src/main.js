@@ -27,6 +27,7 @@ const state = {
   gravityIndex: 0,
   gravity: GRAVITIES[0],
   visited: new Set(),
+  trail: [],
   cogsTaken: new Set(),
   hasKey: false,
   hearts: 3,
@@ -71,7 +72,8 @@ function burst(cellX, cellY, color, count = 14) {
 function snapshot() {
   state.history.push({
     player: { ...state.player }, gravityIndex: state.gravityIndex,
-    visited: new Set(state.visited), cogsTaken: new Set(state.cogsTaken),
+    visited: new Set(state.visited), trail: state.trail.map((c) => (c ? { ...c } : null)),
+    cogsTaken: new Set(state.cogsTaken),
     hasKey: state.hasKey, hearts: state.hearts, moves: state.moves,
     turns: state.turns, tick: state.tick,
   });
@@ -86,6 +88,7 @@ function loadFloor(index, keepTotals = true) {
   state.gravityIndex = 0;
   state.gravity = GRAVITIES[0];
   state.visited = new Set([key(state.player.x, state.player.y)]);
+  state.trail = [{ ...state.player }];
   state.cogsTaken = new Set();
   state.hasKey = false;
   state.hearts = 3;
@@ -125,9 +128,21 @@ function updateHud() {
   $('objKey').classList.toggle('done', state.hasKey);
 }
 
+function recordTrail() {
+  // The brass thread: every cell the keeper really crossed, in order.
+  // A pendulum throw inserts a break so the thread never lies.
+  const last = state.trail[state.trail.length - 1];
+  if (last && last.x === state.player.x && last.y === state.player.y) return;
+  if (last && Math.abs(last.x - state.player.x) + Math.abs(last.y - state.player.y) > 1) {
+    state.trail.push(null);
+  }
+  state.trail.push({ ...state.player });
+}
+
 function arrive() {
   const { x, y } = state.player;
   state.visited.add(key(x, y));
+  recordTrail();
   const k = key(x, y);
   if (!state.hasKey && x === state.floor.keyCell.x && y === state.floor.keyCell.y) {
     state.hasKey = true;
@@ -156,6 +171,7 @@ function arrive() {
       toast(`Pendulum bite! ${state.hearts} heart${state.hearts === 1 ? '' : 's'} left — it bites every third tick.`);
       state.player = { ...state.floor.start };
       state.visited.add(key(state.player.x, state.player.y));
+      recordTrail();
     }
     updateHud();
     return;
@@ -193,21 +209,45 @@ function rotateGravity(direction) {
   board.classList.add(direction > 0 ? 'tiltR' : 'tiltL');
   setTimeout(() => board.classList.remove('tiltL', 'tiltR'), 300);
   sfx.rotate();
-  // The slide: fall along the new gravity until a wall catches the keeper,
-  // collecting cogs and the key-cog on the way through.
+  const slid = slideAlongGravity();
+  if (state.won) return;
+  toast(`Gravity ${state.gravity.label} — slid ${slid} cell${slid === 1 ? '' : 's'}.`);
+  updateHud();
+}
+
+function slideAlongGravity() {
+  // The slide: fall along gravity until a wall catches the keeper,
+  // collecting cogs and the key-cog on the way through. The teal fall
+  // line on the board shows exactly this path and landing ring first.
   let slid = 0;
   const g = state.gravity;
   while (canGo(state.maze, state.player.x, state.player.y, g.x, g.y)) {
     state.player = { x: state.player.x + g.x, y: state.player.y + g.y };
-    state.visited.add(key(state.player.x, state.player.y));
     slid += 1;
-    const before = state.hasKey;
     arrive();
-    if (state.won) return;
-    if (before !== state.hasKey) { /* key taken mid-slide, keep falling */ }
+    if (state.won) break;
   }
   if (slid > 0) sfx.slide(slid);
-  toast(`Gravity ${state.gravity.label} — slid ${slid} cell${slid === 1 ? '' : 's'}.`);
+  return slid;
+}
+
+function dropAlongGravity() {
+  // Space: drop again along the gravity you already set. Walk out of a
+  // shaft, read the fall line, then fall the long corridor for one turn
+  // instead of walking it cell by cell — if no pendulum is biting on it.
+  if (!state.running || state.paused || state.won) return;
+  if (!canGo(state.maze, state.player.x, state.player.y, state.gravity.x, state.gravity.y)) {
+    sfx.bump();
+    toast('A wall is already holding you. Walk clear, or rotate gravity with Q / E.');
+    return;
+  }
+  snapshot();
+  state.turns += 1;
+  state.tick += 1;
+  state.hintPath = [];
+  const slid = slideAlongGravity();
+  if (state.won) return;
+  toast(`Dropped ${state.gravity.label} — ${slid} cell${slid === 1 ? '' : 's'} for one turn.`);
   updateHud();
 }
 
@@ -277,6 +317,7 @@ function undo() {
   state.gravityIndex = prev.gravityIndex;
   state.gravity = GRAVITIES[prev.gravityIndex];
   state.visited = prev.visited;
+  state.trail = prev.trail;
   state.cogsTaken = prev.cogsTaken;
   state.hasKey = prev.hasKey;
   state.hearts = prev.hearts;
@@ -294,7 +335,8 @@ function togglePause() {
   if (state.paused) {
     showOverlay('⏸ HELD BETWEEN TICKS',
       'The tower waits. Arrow keys or WASD walk, Q/E rotate gravity and slide, ' +
-      'H hints (+10s), U undoes, M mutes. Pendulum cells bite every third tick — ' +
+      'Space drops along the teal fall line, H hints (+10s), U undoes, M mutes. ' +
+      'Pendulum cells bite every third tick — ' +
       'the red ones are biting now, the marked ones bite next.',
       '', 'Resume the climb', () => { hideOverlay(); state.paused = false; });
   } else hideOverlay();
@@ -309,6 +351,7 @@ window.addEventListener('keydown', (event) => {
   if (moves[k]) { event.preventDefault(); step(...moves[k]); }
   else if (k === 'q') rotateGravity(-1);
   else if (k === 'e') rotateGravity(1);
+  else if (k === ' ' || k === 'f') { event.preventDefault(); dropAlongGravity(); }
   else if (k === 'h') showHint();
   else if (k === 'u' || k === 'z') undo();
   else if (k === 'p' || k === 'escape') togglePause();
@@ -337,6 +380,7 @@ function toggleSound() {
 
 $('gravLeft').onclick = () => rotateGravity(-1);
 $('gravRight').onclick = () => rotateGravity(1);
+$('btnDrop').onclick = dropAlongGravity;
 $('btnHint').onclick = showHint;
 $('btnUndo').onclick = undo;
 $('btnRestart').onclick = () => { loadFloor(state.floorIndex); state.running = true; hideOverlay(); toast('Floor rewound.'); };
@@ -367,6 +411,7 @@ function stageShot(name) {
       }
       if (route[i].x === state.floor.keyCell.x && route[i].y === state.floor.keyCell.y) state.hasKey = true;
     }
+    state.trail = route.slice(0, upto).map((c) => ({ ...c }));
     // Explored side corridors and a couple of cog detours, as a real run
     // that hunted cogs on the way would leave the map.
     for (const c of route.slice(0, upto)) {
@@ -392,8 +437,8 @@ function stageShot(name) {
     loadFloor(1);
     walkRoute(0.62, false);
     state.elapsed = 47.3; state.turns = 3;
-    state.gravityIndex = 1; state.gravity = GRAVITIES[1];
-    toast('Gravity ▶ RIGHT — slid 6 cells. The key-cog glints ahead.');
+    state.gravityIndex = 2; state.gravity = GRAVITIES[2];
+    toast('Fall line ▲ UP — Space drops 4 cells; the E ring marks that rotation.');
   } else if (name === 'play') {
     loadFloor(2);
     walkRoute(0.55, true);
@@ -403,10 +448,10 @@ function stageShot(name) {
     toast('Key-cog held — hint shows the way to the bell door.');
   } else if (name === 'deep') {
     loadFloor(4);
-    walkRoute(0.7, true);
+    walkRoute(0.81, true);
     state.elapsed = 184.2; state.turns = 9; state.hearts = 2;
-    state.gravityIndex = 2; state.gravity = GRAVITIES[2];
-    toast('Floor V: pendulums bite every third tick. Two hearts left.');
+    state.gravityIndex = 3; state.gravity = GRAVITIES[3];
+    toast('Floor V: a 5-cell fall west — pendulums bite every third tick.');
   } else if (name === 'end') {
     loadFloor(0);
     walkRoute(1, true);
@@ -446,6 +491,8 @@ if (shot) {
   showOverlay('PENDULUM TOWER',
     'Eight floors of clockwork maze. Walk with arrow keys, WASD, or a click — ' +
     'then press Q or E to rotate gravity and slide until a wall catches you. ' +
+    'The teal fall line and Q / E rings show every landing first; Space drops ' +
+    'along the gravity you set, and a brass thread marks the route you took. ' +
     'Take the golden key-cog, ring the bell door, mind the pendulums: they bite ' +
     'every third tick. Your map fills as you walk; every move and turn is counted.',
     '⚙ ⚙ ⚙', 'Begin the climb',

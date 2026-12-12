@@ -2,7 +2,7 @@
 // turning gears, the pendulum hazards, the lantern keeper, and the
 // fill-as-you-walk tower map. All art is drawn in code — no image files.
 
-import { key } from './maze.js';
+import { key, canGo } from './maze.js';
 
 const BRASS = '#d9a441';
 const BRASS_DARK = '#8a5a1d';
@@ -103,12 +103,14 @@ function drawFloor(ctx, geom, state) {
     for (let y = 0; y < maze.rows; y++) {
       const { px, py, s } = cellRect(geom, x, y);
       const walked = visited.has(key(x, y));
+      // Corridors must read at thumbnail size: pale stone, walked cells
+      // lamplit gold, walls (drawn later) near-black with a brass cap.
       ctx.fillStyle = (x + y) % 2 === 0
-        ? (walked ? '#3d2c12' : '#2a1e0e')
-        : (walked ? '#35270f' : '#241a0b');
+        ? (walked ? '#8a6a30' : '#57431e')
+        : (walked ? '#7d5f28' : '#4e3a18');
       ctx.fillRect(px, py, s, s);
       if (walked) {
-        ctx.fillStyle = 'rgba(217,164,65,.13)';
+        ctx.fillStyle = 'rgba(255,220,140,.20)';
         ctx.fillRect(px + 2, py + 2, s - 4, s - 4);
       }
     }
@@ -123,14 +125,14 @@ function drawWalls(ctx, geom, state) {
       const { px, py, s } = cellRect(geom, x, y);
       const w = maze.walls[x][y];
       const seg = (x1, y1, x2, y2) => {
-        ctx.strokeStyle = '#0a0703';
+        ctx.strokeStyle = '#120b03';
+        ctx.lineWidth = Math.max(7, s * 0.24);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.strokeStyle = '#2b1c07';
         ctx.lineWidth = Math.max(5, s * 0.17);
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        ctx.strokeStyle = BRASS_DARK;
-        ctx.lineWidth = Math.max(3, s * 0.11);
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(240,195,92,.75)';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = 'rgba(240,195,92,.95)';
+        ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.moveTo(x1, y1 - 1.4); ctx.lineTo(x2, y2 - 1.4); ctx.stroke();
       };
       if (w & 1) seg(px, py, px + s, py);
@@ -147,6 +149,127 @@ function drawWalls(ctx, geom, state) {
       ctx.arc(geom.ox + x * geom.cell, geom.oy + y * geom.cell, 1.8, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+}
+
+function drawCellLabel(ctx, cx, py, s, text, color) {
+  // The label lives inside its own cell on a dark pill, so a key or door
+  // on the top row can never clip against the board edge.
+  const size = Math.max(9, Math.min(13, s * 0.3));
+  ctx.font = `bold ${size}px Georgia, serif`;
+  const w = ctx.measureText(text).width + 8;
+  const y = py + s - size - 5;
+  ctx.fillStyle = 'rgba(8,5,1,.88)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(cx - w / 2, y, w, size + 5, 5);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.fillText(text, cx, y + size + 0.5);
+}
+
+function drawBrassThread(ctx, geom, state) {
+  // The route the keeper really took, threaded through cell centres.
+  if (!state.trail || state.trail.length < 2) return;
+  const pass = (style, width) => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    let pen = false;
+    for (const c of state.trail) {
+      if (!c) { pen = false; continue; }
+      const x = geom.ox + (c.x + 0.5) * geom.cell;
+      const y = geom.oy + (c.y + 0.5) * geom.cell;
+      if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+  pass('rgba(20,12,2,.85)', Math.max(5, geom.cell * 0.2));
+  pass('#ffd75e', Math.max(2.6, geom.cell * 0.1));
+  const start = state.trail[0];
+  if (start) {
+    ctx.fillStyle = '#fff3c4';
+    ctx.beginPath();
+    ctx.arc(geom.ox + (start.x + 0.5) * geom.cell, geom.oy + (start.y + 0.5) * geom.cell,
+      Math.max(3.4, geom.cell * 0.13), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function slideLanding(state, dx, dy) {
+  let { x, y } = state.player;
+  let cells = 0;
+  while (canGo(state.maze, x, y, dx, dy)) { x += dx; y += dy; cells += 1; }
+  return { x, y, cells };
+}
+
+function drawFallLineAndLandings(ctx, geom, state) {
+  // Tools you can read in a still frame: the teal fall line is the exact
+  // Space drop, the ring is where the wall catches you, and the Q / E
+  // rings preview both gravity rotations before you spend a turn.
+  if (state.won) return;
+  const s = geom.cell;
+  const centre = (c) => [geom.ox + (c.x + 0.5) * s, geom.oy + (c.y + 0.5) * s];
+  const g = state.gravity;
+  const landing = slideLanding(state, g.x, g.y);
+  if (landing.cells > 0) {
+    const [x1, y1] = centre(state.player);
+    const [x2, y2] = centre(landing);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(4,26,23,.9)';
+    ctx.lineWidth = Math.max(7, s * 0.26);
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = TEAL;
+    ctx.lineWidth = Math.max(3.4, s * 0.13);
+    ctx.setLineDash([s * 0.34, s * 0.18]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.setLineDash([]);
+    // Chevrons pointing the way you will fall.
+    ctx.fillStyle = TEAL;
+    for (let i = 1; i <= landing.cells; i++) {
+      const cx = x1 + g.x * s * i, cy = y1 + g.y * s * i;
+      const a = Math.atan2(g.y, g.x);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(s * 0.18, 0);
+      ctx.lineTo(-s * 0.1, -s * 0.16);
+      ctx.lineTo(-s * 0.1, s * 0.16);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.strokeStyle = '#eafffb';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(x2, y2, s * 0.4, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  const previews = [
+    ['Q', -g.y, g.x],
+    ['E', g.y, -g.x],
+  ];
+  for (const [label, dx, dy] of previews) {
+    const spot = slideLanding(state, dx, dy);
+    if (spot.cells === 0) continue;
+    const [cx, cy] = centre(spot);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(234,255,251,.92)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.arc(cx, cy, s * 0.36, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(8,5,1,.88)';
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(7, s * 0.19), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#eafffb';
+    ctx.font = `bold ${Math.max(9, s * 0.26)}px Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, cx, cy + Math.max(3, s * 0.09));
+    ctx.restore();
   }
 }
 
@@ -188,10 +311,7 @@ function drawExit(ctx, geom, state, time) {
     ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.arc(cx, py + s * 0.62, s * 0.09, Math.PI, 0); ctx.stroke();
   }
-  ctx.fillStyle = TEAL;
-  ctx.font = `bold ${Math.max(10, s * 0.3)}px Georgia, serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText('EXIT', cx, py - 5);
+  drawCellLabel(ctx, cx, py, s, 'EXIT', '#5ff2e2');
 }
 
 function drawPickups(ctx, geom, state, time) {
@@ -210,10 +330,7 @@ function drawPickups(ctx, geom, state, time) {
     ctx.fillStyle = glow;
     ctx.fillRect(px - s * 0.5, py - s * 0.5, s * 2, s * 2);
     drawGear(ctx, cx, cy, s * 0.42, 9, -time / 520, '#ffd75e', '#3a2a08');
-    ctx.fillStyle = '#fff3c4';
-    ctx.font = `bold ${Math.max(10, s * 0.3)}px Georgia, serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText('KEY', cx, py - 5);
+    drawCellLabel(ctx, cx, py, s, 'KEY', '#ffd75e');
   }
 }
 
@@ -275,6 +392,14 @@ function drawKeeper(ctx, geom, state, time) {
   glow.addColorStop(1, 'rgba(255,214,120,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(px - s * 1.2, py - s * 1.2, s * 3.4, s * 3.4);
+  // A white halo ring first: the keeper must be findable at a glance,
+  // even when the whole board is shrunk to a contact-sheet thumbnail.
+  ctx.strokeStyle = 'rgba(8,5,1,.9)';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(cx, cy, s * 0.46, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.8;
+  ctx.beginPath(); ctx.arc(cx, cy, s * 0.46, 0, Math.PI * 2); ctx.stroke();
   // Cloaked keeper with a lantern, facing the way gravity pulls.
   const face = state.gravity;
   ctx.fillStyle = '#173f3a';
@@ -302,36 +427,20 @@ function drawKeeper(ctx, geom, state, time) {
   if (state.hasKey) drawGear(ctx, cx - s * 0.3, cy - s * 0.34, s * 0.15, 8, time / 400, '#ffd75e', '#173f3a');
 }
 
-function drawGravityArrow(ctx, canvas, state) {
-  const names = { '0,1': '▼', '1,0': '▶', '0,-1': '▲', '-1,0': '◀' };
-  const arrow = names[state.gravity.x + ',' + state.gravity.y];
-  ctx.save();
-  ctx.fillStyle = 'rgba(10,32,29,.82)';
-  ctx.strokeStyle = TEAL;
-  ctx.lineWidth = 1.6;
-  const w = 172, h = 40, x = canvas.width - w - 16, y = 14;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 10);
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = TEAL;
-  ctx.font = 'bold 19px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(`GRAVITY ${arrow}`, x + w / 2, y + 27);
-  ctx.restore();
-}
 
 export function drawBoard(canvas, state, time) {
   const ctx = canvas.getContext('2d');
   const geom = boardGeometry(canvas, state.maze);
   drawBackdrop(ctx, canvas, time);
   drawFloor(ctx, geom, state);
+  drawPendulums(ctx, geom, state, time);
+  drawWalls(ctx, geom, state);
+  drawBrassThread(ctx, geom, state);
   drawHint(ctx, geom, state);
   drawPickups(ctx, geom, state, time);
-  drawPendulums(ctx, geom, state, time);
   drawExit(ctx, geom, state, time);
-  drawWalls(ctx, geom, state);
+  drawFallLineAndLandings(ctx, geom, state);
   drawKeeper(ctx, geom, state, time);
-  drawGravityArrow(ctx, canvas, state);
   for (const p of state.particles) {
     ctx.globalAlpha = Math.max(0, p.life);
     ctx.fillStyle = p.color;
@@ -354,7 +463,7 @@ export function drawMinimap(canvas, state) {
   for (let x = 0; x < maze.cols; x++) {
     for (let y = 0; y < maze.rows; y++) {
       if (!visited.has(key(x, y))) continue;
-      ctx.fillStyle = '#5a4218';
+      ctx.fillStyle = '#a97c2a';
       ctx.fillRect(ox + x * cell + 0.5, oy + y * cell + 0.5, cell - 1, cell - 1);
     }
   }
@@ -364,6 +473,19 @@ export function drawMinimap(canvas, state) {
     ctx.arc(ox + (c.x + 0.5) * cell, oy + (c.y + 0.5) * cell, Math.max(2.4, cell * r), 0, Math.PI * 2);
     ctx.fill();
   };
+  if (state.trail && state.trail.length > 1) {
+    ctx.strokeStyle = '#ffd75e';
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    let pen = false;
+    for (const c of state.trail) {
+      if (!c) { pen = false; continue; }
+      const x = ox + (c.x + 0.5) * cell, y = oy + (c.y + 0.5) * cell;
+      if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
   for (const cog of state.floor.cogs) {
     if (!state.cogsTaken.has(key(cog.x, cog.y))) dot(cog, BRASS, 0.2);
   }
