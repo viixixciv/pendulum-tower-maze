@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pendulum Tower — a gravity maze</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="masthead">
+    <div class="brand">
+      <canvas id="brandGear" width="54" height="54" aria-hidden="true"></canvas>
+      <div>
+        <h1>PENDULUM TOWER</h1>
+        <p>Rotate gravity. Steal the key-cog. Ring the bell before the tower winds down.</p>
+      </div>
+    </div>
+    <div id="floorBadge">
+      <span id="floorName">Floor I · The Winding Stair</span>
+      <span id="floorSub">seed 1200 · par 42</span>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="boardWrap">
+      <canvas id="board" width="820" height="540" aria-label="Maze board. Arrow keys or WASD move, Q and E rotate gravity, H shows a hint, U undoes."></canvas>
+      <div id="overlay" hidden>
+        <h2 id="overlayTitle">The tower is wound</h2>
+        <p id="overlayText"></p>
+        <div id="overlayStars" aria-hidden="true"></div>
+        <button id="overlayBtn" type="button">Climb</button>
+      </div>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <aside id="panel">
+      <div class="statRow">
+        <div class="stat"><label>TIME</label><strong id="statTime">0:00.0</strong></div>
+        <div class="stat"><label>MOVES</label><strong id="statMoves">0</strong></div>
+        <div class="stat"><label>TURNS</label><strong id="statTurns">0</strong></div>
+      </div>
+      <div class="statRow">
+        <div class="stat"><label>COGS</label><strong id="statCogs">0/6</strong></div>
+        <div class="stat"><label>KEY-COG</label><strong id="statKey">—</strong></div>
+        <div class="stat"><label>HEARTS</label><strong id="statHearts">♥♥♥</strong></div>
+      </div>
+
+      <div id="gravityBox">
+        <span>GRAVITY</span>
+        <strong id="gravityDir">▼ DOWN</strong>
+        <div class="gravBtns">
+          <button id="gravLeft" type="button" title="Rotate gravity counter-clockwise (Q)">⟲ Q</button>
+          <button id="gravRight" type="button" title="Rotate gravity clockwise (E)">E ⟳</button>
+        </div>
+      </div>
+
+      <figure id="mapBox">
+        <figcaption>TOWER MAP — fills as you walk <span id="mapPct">0%</span></figcaption>
+        <canvas id="minimap" width="340" height="196"></canvas>
+        <div class="legend">
+          <span><i class="dot you"></i>you</span>
+          <span><i class="dot key"></i>key-cog</span>
+          <span><i class="dot bell"></i>bell door</span>
+          <span><i class="dot cog"></i>cog</span>
+        </div>
+      </figure>
+
+      <div id="objective">
+        <h3>THE CLIMB</h3>
+        <ol>
+          <li id="objKey">Take the golden key-cog</li>
+          <li id="objBell">Reach the bell door and ring it</li>
+          <li>Beat par for a third star — wrong turns cost time</li>
+        </ol>
+      </div>
+
+      <nav id="controls">
+        <button id="btnHint" type="button">Hint · H <small>+10s</small></button>
+        <button id="btnUndo" type="button">Undo · U</button>
+        <button id="btnRestart" type="button">Restart floor</button>
+        <button id="btnPause" type="button">Pause · P</button>
+        <button id="btnSound" type="button">Sound · M</button>
+        <button id="btnNext" type="button">Skip floor ›</button>
+      </nav>
+      <p id="keys">Move <b>←↑↓→ / WASD</b> or click a neighbour cell · rotate gravity <b>Q / E</b> and slide · pendulum cells bite every third tick</p>
+    </aside>
+  </main>
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
