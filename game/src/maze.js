@@ -131,7 +131,7 @@ export function buildFloor(floorIndex, seed) {
       const x = Math.floor(rng() * spec.cols), y = Math.floor(rng() * spec.rows);
       const k = key(x, y);
       if (taken.has(k)) continue;
-      if (preferOffRoute && route.has(k) && rng() < 0.8) continue;
+      if (preferOffRoute && route.has(k) && (preferOffRoute === 'strict' || rng() < 0.8)) continue;
       if ((dist.get(k) || 0) < 4) continue;
       taken.add(k);
       cells.push({ x, y });
@@ -140,6 +140,26 @@ export function buildFloor(floorIndex, seed) {
   };
   const cogs = scatter(spec.cogs, true);
   const pendulums = scatter(spec.pendulums, false).map((c, i) => ({ ...c, phase: i % 3 }));
+  // Counterweight lifts: cages hung from one cable, so stepping into
+  // either cage carries the keeper to its mate. They are shortcuts and
+  // traps at once — a fall line that crosses a cage ends there, because
+  // the cable, not the wall, decides where that fall finishes. The
+  // walking maze underneath is untouched, so every floor stays solvable
+  // with the lifts ignored and par remains the honest walking par.
+  const pairs = floorIndex < 2 ? 1 : 2;
+  const cages = scatter(pairs * 2, 'strict');
+  // Pair the cages so the shorter cable is as long as possible: a lift
+  // whose cages sit side by side is decoration, not a route tool.
+  const span = (u, v) => Math.abs(u.x - v.x) + Math.abs(u.y - v.y);
+  let grouping = cages.length >= 4 ? [[0, 1], [2, 3]] : [[0, 1]];
+  if (cages.length >= 4) {
+    for (const option of [[[0, 2], [1, 3]], [[0, 3], [1, 2]]]) {
+      const worst = (g) => Math.min(...g.map(([i, j]) => span(cages[i], cages[j])));
+      if (worst(option) > worst(grouping)) grouping = option;
+    }
+  }
+  const lifts = grouping.filter(([i, j]) => cages[i] && cages[j])
+    .map(([i, j], n) => ({ label: 'AB'[n], a: cages[i], b: cages[j] }));
   const par = bfsPath(maze, start, keyCell).length + bfsPath(maze, keyCell, exit).length;
-  return { spec, maze, start, exit, keyCell, cogs, pendulums, par, seed: seed + floorIndex * 7919 };
+  return { spec, maze, start, exit, keyCell, cogs, pendulums, lifts, par, seed: seed + floorIndex * 7919 };
 }

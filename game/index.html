@@ -24,7 +24,7 @@
 
   <main id="stage">
     <section id="boardWrap">
-      <canvas id="board" width="820" height="540" aria-label="Maze board. Arrow keys or WASD move, Q and E rotate gravity, H shows a hint, U undoes."></canvas>
+      <canvas id="board" width="962" height="640" aria-label="Maze board. Arrow keys or WASD move, Q and E rotate gravity, H shows a hint, U undoes."></canvas>
       <div id="overlay" hidden>
         <h2 id="overlayTitle">The tower is wound</h2>
         <p id="overlayText"></p>
@@ -58,7 +58,7 @@
 
       <figure id="mapBox">
         <figcaption>TOWER MAP — fills as you walk <span id="mapPct">0%</span></figcaption>
-        <canvas id="minimap" width="340" height="196"></canvas>
+        <canvas id="minimap" width="256" height="126"></canvas>
         <div class="legend">
           <span><i class="dot you"></i>you</span>
           <span><i class="dot key"></i>key-cog</span>
@@ -84,7 +84,7 @@
         <button id="btnSound" type="button">Sound · M</button>
         <button id="btnNext" type="button">Skip floor ›</button>
       </nav>
-      <p id="keys">Move <b>←↑↓→ / WASD</b> · rotate gravity <b>Q / E</b> · <b>Space</b> drops along the teal fall line · brass thread = your route</p>
+      <p id="keys"><b>Arrows/WASD</b> walk · <b>Q/E</b> gravity · <b>Space</b> drop · click a cell to walk there</p>
     </aside>
   </main>
   <p id="status" role="status" aria-live="polite"></p>

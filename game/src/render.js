@@ -4,9 +4,11 @@
 
 import { key, canGo } from './maze.js';
 
-const BRASS = '#d9a441';
+const BRASS = '#e09a26';
 const BRASS_DARK = '#8a5a1d';
-const TEAL = '#39d0c4';
+const TEAL = '#0e9594';
+const NAVY = '#14344a';
+const CORAL = '#d9481f';
 const INK = '#f3e5c3';
 
 export function gearPath(ctx, cx, cy, radius, teeth, angle) {
@@ -48,7 +50,7 @@ function cellRect(geom, x, y) {
 }
 
 export function boardGeometry(canvas, maze) {
-  const pad = 26;
+  const pad = 16;
   const cell = Math.min((canvas.width - pad * 2) / maze.cols, (canvas.height - pad * 2) / maze.rows);
   return {
     cell,
@@ -59,15 +61,15 @@ export function boardGeometry(canvas, maze) {
 
 function drawBackdrop(ctx, canvas, time) {
   const g = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 80, canvas.width / 2, canvas.height / 2, 620);
-  g.addColorStop(0, '#2b2010');
-  g.addColorStop(0.65, '#1a1308');
-  g.addColorStop(1, '#0d0a05');
+  g.addColorStop(0, '#1a3a52');
+  g.addColorStop(0.65, '#12293e');
+  g.addColorStop(1, '#0b1c2e');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   // A great clock face behind the maze, hands creeping with real time.
   const cx = canvas.width / 2, cy = canvas.height / 2, r = 252;
   ctx.save();
-  ctx.globalAlpha = 0.16;
+  ctx.globalAlpha = 0.30;
   ctx.strokeStyle = BRASS;
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
@@ -91,10 +93,10 @@ function drawBackdrop(ctx, canvas, time) {
   ctx.beginPath(); ctx.moveTo(cx, cy);
   ctx.lineTo(cx + Math.cos(minute * Math.PI * 2 - Math.PI / 2) * r * 0.78, cy + Math.sin(minute * Math.PI * 2 - Math.PI / 2) * r * 0.78); ctx.stroke();
   ctx.restore();
-  drawGear(ctx, 52, 52, 34, 10, time / 2400, 'rgba(138,90,29,.55)', '#120d05');
-  drawGear(ctx, canvas.width - 52, 52, 27, 9, -time / 1900, 'rgba(138,90,29,.5)', '#120d05');
-  drawGear(ctx, 52, canvas.height - 52, 27, 9, -time / 2100, 'rgba(57,208,196,.28)', '#120d05');
-  drawGear(ctx, canvas.width - 52, canvas.height - 52, 34, 11, time / 2600, 'rgba(138,90,29,.55)', '#120d05');
+  drawGear(ctx, 52, 52, 34, 10, time / 2400, 'rgba(242,179,61,.65)', '#0b1c2e');
+  drawGear(ctx, canvas.width - 52, 52, 27, 9, -time / 1900, 'rgba(242,179,61,.55)', '#0b1c2e');
+  drawGear(ctx, 52, canvas.height - 52, 27, 9, -time / 2100, 'rgba(45,212,191,.5)', '#0b1c2e');
+  drawGear(ctx, canvas.width - 52, canvas.height - 52, 34, 11, time / 2600, 'rgba(242,179,61,.65)', '#0b1c2e');
 }
 
 function drawFloor(ctx, geom, state) {
@@ -106,11 +108,11 @@ function drawFloor(ctx, geom, state) {
       // Corridors must read at thumbnail size: pale stone, walked cells
       // lamplit gold, walls (drawn later) near-black with a brass cap.
       ctx.fillStyle = (x + y) % 2 === 0
-        ? (walked ? '#8a6a30' : '#57431e')
-        : (walked ? '#7d5f28' : '#4e3a18');
+        ? (walked ? '#a9dcc6' : '#efdfba')
+        : (walked ? '#98d2b6' : '#e2cd9e');
       ctx.fillRect(px, py, s, s);
       if (walked) {
-        ctx.fillStyle = 'rgba(255,220,140,.20)';
+        ctx.fillStyle = 'rgba(255,255,255,.22)';
         ctx.fillRect(px + 2, py + 2, s - 4, s - 4);
       }
     }
@@ -125,14 +127,14 @@ function drawWalls(ctx, geom, state) {
       const { px, py, s } = cellRect(geom, x, y);
       const w = maze.walls[x][y];
       const seg = (x1, y1, x2, y2) => {
-        ctx.strokeStyle = '#120b03';
-        ctx.lineWidth = Math.max(7, s * 0.24);
+        ctx.strokeStyle = '#0a2236';
+        ctx.lineWidth = Math.max(9, s * 0.30);
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        ctx.strokeStyle = '#2b1c07';
-        ctx.lineWidth = Math.max(5, s * 0.17);
+        ctx.strokeStyle = NAVY;
+        ctx.lineWidth = Math.max(7, s * 0.23);
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(240,195,92,.95)';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#f2b33d';
+        ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(x1, y1 - 1.4); ctx.lineTo(x2, y2 - 1.4); ctx.stroke();
       };
       if (w & 1) seg(px, py, px + s, py);
@@ -142,7 +144,7 @@ function drawWalls(ctx, geom, state) {
     }
   }
   // Rivets where wall corners meet.
-  ctx.fillStyle = '#f0c35c';
+  ctx.fillStyle = '#ffd166';
   for (let x = 0; x <= maze.cols; x += 2) {
     for (let y = 0; y <= maze.rows; y += 2) {
       ctx.beginPath();
@@ -155,11 +157,11 @@ function drawWalls(ctx, geom, state) {
 function drawCellLabel(ctx, cx, py, s, text, color) {
   // The label lives inside its own cell on a dark pill, so a key or door
   // on the top row can never clip against the board edge.
-  const size = Math.max(9, Math.min(13, s * 0.3));
+  const size = Math.max(10, Math.min(16, s * 0.32));
   ctx.font = `bold ${size}px Georgia, serif`;
   const w = ctx.measureText(text).width + 8;
   const y = py + s - size - 5;
-  ctx.fillStyle = 'rgba(8,5,1,.88)';
+  ctx.fillStyle = 'rgba(9,26,42,.94)';
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -188,11 +190,11 @@ function drawBrassThread(ctx, geom, state) {
     }
     ctx.stroke();
   };
-  pass('rgba(20,12,2,.85)', Math.max(5, geom.cell * 0.2));
-  pass('#ffd75e', Math.max(2.6, geom.cell * 0.1));
+  pass('rgba(255,255,255,.9)', Math.max(7, geom.cell * 0.24));
+  pass(CORAL, Math.max(4, geom.cell * 0.15));
   const start = state.trail[0];
   if (start) {
-    ctx.fillStyle = '#fff3c4';
+    ctx.fillStyle = CORAL;
     ctx.beginPath();
     ctx.arc(geom.ox + (start.x + 0.5) * geom.cell, geom.oy + (start.y + 0.5) * geom.cell,
       Math.max(3.4, geom.cell * 0.13), 0, Math.PI * 2);
@@ -203,7 +205,10 @@ function drawBrassThread(ctx, geom, state) {
 function slideLanding(state, dx, dy) {
   let { x, y } = state.player;
   let cells = 0;
-  while (canGo(state.maze, x, y, dx, dy)) { x += dx; y += dy; cells += 1; }
+  while (canGo(state.maze, x, y, dx, dy)) {
+    x += dx; y += dy; cells += 1;
+    if (state.floor.lifts.some((l) => (l.a.x === x && l.a.y === y) || (l.b.x === x && l.b.y === y))) break;
+  }
   return { x, y, cells };
 }
 
@@ -220,7 +225,7 @@ function drawFallLineAndLandings(ctx, geom, state) {
     const [x1, y1] = centre(state.player);
     const [x2, y2] = centre(landing);
     ctx.save();
-    ctx.strokeStyle = 'rgba(4,26,23,.9)';
+    ctx.strokeStyle = 'rgba(255,255,255,.92)';
     ctx.lineWidth = Math.max(7, s * 0.26);
     ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
@@ -244,8 +249,8 @@ function drawFallLineAndLandings(ctx, geom, state) {
       ctx.closePath(); ctx.fill();
       ctx.restore();
     }
-    ctx.strokeStyle = '#eafffb';
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.arc(x2, y2, s * 0.4, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
@@ -258,14 +263,14 @@ function drawFallLineAndLandings(ctx, geom, state) {
     if (spot.cells === 0) continue;
     const [cx, cy] = centre(spot);
     ctx.save();
-    ctx.strokeStyle = 'rgba(234,255,251,.92)';
+    ctx.strokeStyle = NAVY;
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.arc(cx, cy, s * 0.36, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(8,5,1,.88)';
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(7, s * 0.19), 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#eafffb';
+    ctx.fillStyle = NAVY;
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(8, s * 0.21), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
     ctx.font = `bold ${Math.max(9, s * 0.26)}px Georgia, serif`;
     ctx.textAlign = 'center';
     ctx.fillText(label, cx, cy + Math.max(3, s * 0.09));
@@ -282,8 +287,10 @@ function drawExit(ctx, geom, state, time) {
   ctx.fillStyle = glow;
   ctx.fillRect(px - s * 0.6, py - s * 0.6, s * 2.2, s * 2.2);
   // Bell door: arched frame, hanging bell, lock plate until the key-cog turns.
-  ctx.fillStyle = '#0f2b27';
-  ctx.strokeStyle = TEAL;
+  ctx.fillStyle = '#2dd4bf';
+  ctx.beginPath(); ctx.arc(cx, cy, s * 0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0b3d3a';
+  ctx.strokeStyle = '#0b3d3a';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
   ctx.moveTo(px + s * 0.18, py + s * 0.92);
@@ -311,14 +318,16 @@ function drawExit(ctx, geom, state, time) {
     ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.arc(cx, py + s * 0.62, s * 0.09, Math.PI, 0); ctx.stroke();
   }
-  drawCellLabel(ctx, cx, py, s, 'EXIT', '#5ff2e2');
+  drawCellLabel(ctx, cx, py, s, 'EXIT', '#2dd4bf');
 }
 
 function drawPickups(ctx, geom, state, time) {
   for (const cog of state.floor.cogs) {
     if (state.cogsTaken.has(key(cog.x, cog.y))) continue;
     const { px, py, s } = cellRect(geom, cog.x, cog.y);
-    drawGear(ctx, px + s / 2, py + s / 2, s * 0.3, 8, time / 700 + cog.x, BRASS, '#241a0b');
+    ctx.fillStyle = NAVY;
+    ctx.beginPath(); ctx.arc(px + s / 2, py + s / 2, s * 0.34, 0, Math.PI * 2); ctx.fill();
+    drawGear(ctx, px + s / 2, py + s / 2, s * 0.29, 8, time / 700 + cog.x, '#f2b33d', NAVY);
   }
   if (!state.hasKey) {
     const k = state.floor.keyCell;
@@ -329,7 +338,10 @@ function drawPickups(ctx, geom, state, time) {
     glow.addColorStop(1, 'rgba(255,215,94,0)');
     ctx.fillStyle = glow;
     ctx.fillRect(px - s * 0.5, py - s * 0.5, s * 2, s * 2);
-    drawGear(ctx, cx, cy, s * 0.42, 9, -time / 520, '#ffd75e', '#3a2a08');
+    ctx.fillStyle = NAVY;
+    ctx.beginPath(); ctx.arc(cx, cy, s * 0.47, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 2.6; ctx.stroke();
+    drawGear(ctx, cx, cy, s * 0.4, 9, -time / 520, '#ffd75e', NAVY);
     drawCellLabel(ctx, cx, py, s, 'KEY', '#ffd75e');
   }
 }
@@ -340,25 +352,25 @@ function drawPendulums(ctx, geom, state, time) {
     const cx = px + s / 2, cy = py + s / 2;
     const active = (state.tick + p.phase) % 3 === 0;
     const warn = (state.tick + p.phase) % 3 === 2;
-    ctx.fillStyle = active ? 'rgba(255,80,55,.30)' : warn ? 'rgba(255,150,60,.16)' : 'rgba(255,120,80,.07)';
+    ctx.fillStyle = active ? 'rgba(217,48,31,.42)' : warn ? 'rgba(255,140,40,.34)' : 'rgba(217,72,31,.15)';
     ctx.fillRect(px + 2, py + 2, s - 4, s - 4);
     const swing = Math.sin(time / 360 + p.phase * 2.1) * 0.85;
     ctx.save();
     ctx.translate(cx, py + 3);
     ctx.rotate(swing);
-    ctx.strokeStyle = active ? '#ff8a70' : '#b08954';
+    ctx.strokeStyle = active ? '#b91c1c' : '#7c4a12';
     ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, s * 0.72); ctx.stroke();
     ctx.beginPath();
     ctx.arc(0, s * 0.78, s * 0.2, 0, Math.PI * 2);
-    ctx.fillStyle = active ? '#ff6b57' : '#8a6a3a';
+    ctx.fillStyle = active ? '#dc2626' : '#9a6214';
     ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,.5)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.restore();
     if (warn) {
-      ctx.fillStyle = '#ffb37a';
+      ctx.fillStyle = '#b91c1c';
       ctx.font = `bold ${Math.max(11, s * 0.36)}px Georgia, serif`;
       ctx.textAlign = 'center';
       ctx.fillText('!', cx, cy + s * 0.12);
@@ -366,10 +378,52 @@ function drawPendulums(ctx, geom, state, time) {
   }
 }
 
+function drawLifts(ctx, geom, state, time) {
+  // Counterweight cages: brass cage, cable to the ceiling, and a big
+  // letter — the two cages with the same letter are one lift. Drawn
+  // large enough that the shortcut reads in a thumbnail, not just in
+  // the rules text.
+  for (const lift of state.floor.lifts) {
+    for (const c of [lift.a, lift.b]) {
+      const { px, py, s } = cellRect(geom, c.x, c.y);
+      const cx = px + s / 2;
+      ctx.strokeStyle = NAVY;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(cx, py); ctx.lineTo(cx, py + s * 0.16); ctx.stroke();
+      ctx.fillStyle = '#f2b33d';
+      ctx.strokeStyle = '#7c4a12';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(px + s * 0.14, py + s * 0.14, s * 0.72, s * 0.78, s * 0.12);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = NAVY;
+      ctx.beginPath();
+      ctx.roundRect(px + s * 0.24, py + s * 0.24, s * 0.52, s * 0.58, s * 0.08);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(242,179,61,.85)';
+      ctx.lineWidth = 1.8;
+      for (const f of [0.37, 0.5, 0.63]) {
+        ctx.beginPath(); ctx.moveTo(px + s * f, py + s * 0.24); ctx.lineTo(px + s * f, py + s * 0.82); ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${Math.max(13, s * 0.4)}px Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(lift.label, cx, py + s * 0.68);
+      const bob = Math.sin(time / 500 + c.x) * 1.5;
+      ctx.fillStyle = '#2dd4bf';
+      ctx.beginPath();
+      ctx.moveTo(cx, py + s * 0.05 + bob);
+      ctx.lineTo(cx - s * 0.1, py + s * 0.15 + bob);
+      ctx.lineTo(cx + s * 0.1, py + s * 0.15 + bob);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+}
+
 function drawHint(ctx, geom, state) {
   if (!state.hintPath || state.hintPath.length < 2) return;
   ctx.save();
-  ctx.strokeStyle = 'rgba(57,208,196,.85)';
+  ctx.strokeStyle = '#0e7490';
   ctx.lineWidth = Math.max(3, geom.cell * 0.13);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -394,16 +448,16 @@ function drawKeeper(ctx, geom, state, time) {
   ctx.fillRect(px - s * 1.2, py - s * 1.2, s * 3.4, s * 3.4);
   // A white halo ring first: the keeper must be findable at a glance,
   // even when the whole board is shrunk to a contact-sheet thumbnail.
-  ctx.strokeStyle = 'rgba(8,5,1,.9)';
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = NAVY;
+  ctx.lineWidth = 7;
   ctx.beginPath(); ctx.arc(cx, cy, s * 0.46, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2.8;
-  ctx.beginPath(); ctx.arc(cx, cy, s * 0.46, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.arc(cx, cy, s * 0.48, 0, Math.PI * 2); ctx.stroke();
   // Cloaked keeper with a lantern, facing the way gravity pulls.
   const face = state.gravity;
-  ctx.fillStyle = '#173f3a';
-  ctx.strokeStyle = TEAL;
+  ctx.fillStyle = '#5b2a86';
+  ctx.strokeStyle = '#2e1065';
   ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.moveTo(cx - s * 0.26, cy + s * 0.36);
@@ -437,6 +491,7 @@ export function drawBoard(canvas, state, time) {
   drawWalls(ctx, geom, state);
   drawBrassThread(ctx, geom, state);
   drawHint(ctx, geom, state);
+  drawLifts(ctx, geom, state, time);
   drawPickups(ctx, geom, state, time);
   drawExit(ctx, geom, state, time);
   drawFallLineAndLandings(ctx, geom, state);
@@ -455,7 +510,7 @@ export function drawBoard(canvas, state, time) {
 export function drawMinimap(canvas, state) {
   const ctx = canvas.getContext('2d');
   const { maze, visited } = state;
-  ctx.fillStyle = '#0e0b05';
+  ctx.fillStyle = '#0b1826';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const cell = Math.min(canvas.width / maze.cols, canvas.height / maze.rows);
   const ox = (canvas.width - cell * maze.cols) / 2;
@@ -463,7 +518,7 @@ export function drawMinimap(canvas, state) {
   for (let x = 0; x < maze.cols; x++) {
     for (let y = 0; y < maze.rows; y++) {
       if (!visited.has(key(x, y))) continue;
-      ctx.fillStyle = '#a97c2a';
+      ctx.fillStyle = '#e2cd9e';
       ctx.fillRect(ox + x * cell + 0.5, oy + y * cell + 0.5, cell - 1, cell - 1);
     }
   }
@@ -474,8 +529,8 @@ export function drawMinimap(canvas, state) {
     ctx.fill();
   };
   if (state.trail && state.trail.length > 1) {
-    ctx.strokeStyle = '#ffd75e';
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = CORAL;
+    ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
     let pen = false;
@@ -490,8 +545,9 @@ export function drawMinimap(canvas, state) {
     if (!state.cogsTaken.has(key(cog.x, cog.y))) dot(cog, BRASS, 0.2);
   }
   if (!state.hasKey) dot(state.floor.keyCell, '#ffd75e', 0.38);
-  dot(state.floor.exit, TEAL, 0.42);
-  dot(state.player, '#ffffff', 0.4);
+  dot(state.floor.exit, '#2dd4bf', 0.46);
+  dot(state.player, '#a855f7', 0.5);
+  dot(state.player, '#ffffff', 0.28);
   ctx.strokeStyle = 'rgba(217,164,65,.5)';
   ctx.lineWidth = 1.4;
   ctx.strokeRect(ox, oy, cell * maze.cols, cell * maze.rows);

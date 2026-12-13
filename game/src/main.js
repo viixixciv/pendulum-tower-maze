@@ -47,6 +47,7 @@ const state = {
   lastFrame: 0,
   totalCogs: 0,
   totalTime: 0,
+  liftLock: null,
 };
 
 function toast(message) {
@@ -75,7 +76,7 @@ function snapshot() {
     visited: new Set(state.visited), trail: state.trail.map((c) => (c ? { ...c } : null)),
     cogsTaken: new Set(state.cogsTaken),
     hasKey: state.hasKey, hearts: state.hearts, moves: state.moves,
-    turns: state.turns, tick: state.tick,
+    turns: state.turns, tick: state.tick, liftLock: state.liftLock,
   });
   if (state.history.length > 240) state.history.shift();
 }
@@ -102,6 +103,7 @@ function loadFloor(index, keepTotals = true) {
   state.hintPath = [];
   state.particles = [];
   state.history = [];
+  state.liftLock = null;
   if (!keepTotals) { state.totalCogs = 0; state.totalTime = 0; }
   $('floorName').textContent = state.floor.spec.name;
   $('floorSub').textContent = `seed ${state.floor.seed} · par ${state.floor.par} moves`;
@@ -143,6 +145,26 @@ function arrive() {
   const { x, y } = state.player;
   state.visited.add(key(x, y));
   recordTrail();
+  // Counterweight lift: either cage carries the keeper to its mate.
+  // The lock keeps the destination cage from firing straight back;
+  // walking off the cage re-arms it. A slide that reaches a cage ends
+  // there — the fall line on the board stops at the same cell.
+  const lift = state.floor.lifts.find((l) =>
+    (l.a.x === x && l.a.y === y) || (l.b.x === x && l.b.y === y));
+  if (!lift) state.liftLock = null;
+  if (lift && state.liftLock !== key(x, y)) {
+    const mate = (lift.a.x === x && lift.a.y === y) ? lift.b : lift.a;
+    sfx.rotate();
+    burst(x, y, '#39d0c4', 16);
+    state.player = { ...mate };
+    state.liftLock = key(mate.x, mate.y);
+    state.visited.add(state.liftLock);
+    recordTrail();
+    burst(mate.x, mate.y, '#ffd75e', 16);
+    toast(`Lift ${lift.label} — the counterweight carries you across the tower.`);
+    updateHud();
+    return true;
+  }
   const k = key(x, y);
   if (!state.hasKey && x === state.floor.keyCell.x && y === state.floor.keyCell.y) {
     state.hasKey = true;
@@ -174,7 +196,7 @@ function arrive() {
       recordTrail();
     }
     updateHud();
-    return;
+    return true; // thrown: a slide ends here, never resumes from the stair foot
   }
   if (x === state.floor.exit.x && y === state.floor.exit.y) {
     if (state.hasKey) winFloor();
@@ -224,8 +246,8 @@ function slideAlongGravity() {
   while (canGo(state.maze, state.player.x, state.player.y, g.x, g.y)) {
     state.player = { x: state.player.x + g.x, y: state.player.y + g.y };
     slid += 1;
-    arrive();
-    if (state.won) break;
+    const carried = arrive();
+    if (state.won || carried) break;
   }
   if (slid > 0) sfx.slide(slid);
   return slid;
@@ -324,6 +346,7 @@ function undo() {
   state.moves = prev.moves;
   state.turns = prev.turns;
   state.tick = prev.tick;
+  state.liftLock = prev.liftLock;
   state.hintPath = [];
   toast('The escapement clicks back one tick.');
   updateHud();
@@ -336,6 +359,7 @@ function togglePause() {
     showOverlay('⏸ HELD BETWEEN TICKS',
       'The tower waits. Arrow keys or WASD walk, Q/E rotate gravity and slide, ' +
       'Space drops along the teal fall line, H hints (+10s), U undoes, M mutes. ' +
+      'Brass cages are counterweight lifts: either cage carries you to its mate. ' +
       'Pendulum cells bite every third tick — ' +
       'the red ones are biting now, the marked ones bite next.',
       '', 'Resume the climb', () => { hideOverlay(); state.paused = false; });
@@ -369,7 +393,17 @@ board.addEventListener('click', (event) => {
   const dx = cx - state.player.x, dy = cy - state.player.y;
   if (Math.abs(dx) + Math.abs(dy) === 1) step(dx, dy);
   else if (cx === state.player.x && cy === state.player.y) rotateGravity(1);
-  else toast('Click a neighbouring cell to walk, or yourself to rotate gravity.');
+  else if (cx >= 0 && cy >= 0 && cx < state.maze.cols && cy < state.maze.rows) {
+    // Click-to-walk: the keeper takes the shortest walking route cell
+    // by cell, every move and pendulum tick counted exactly as if the
+    // arrows had been pressed. A lift, a bite, or the bell stops it.
+    const route = bfsPath(state.maze, state.player, { x: cx, y: cy });
+    for (let i = 1; i < route.length && state.running && !state.won; i++) {
+      const before = { ...state.player };
+      step(route[i].x - before.x, route[i].y - before.y);
+      if (state.player.x !== route[i].x || state.player.y !== route[i].y) break;
+    }
+  }
 });
 
 function toggleSound() {
@@ -438,7 +472,7 @@ function stageShot(name) {
     walkRoute(0.62, false);
     state.elapsed = 47.3; state.turns = 3;
     state.gravityIndex = 2; state.gravity = GRAVITIES[2];
-    toast('Fall line ▲ UP — Space drops 4 cells; the E ring marks that rotation.');
+    toast('Q/E rotate gravity · Space drops the teal line · cages are lifts');
   } else if (name === 'play') {
     loadFloor(2);
     walkRoute(0.55, true);
@@ -451,7 +485,7 @@ function stageShot(name) {
     walkRoute(0.81, true);
     state.elapsed = 184.2; state.turns = 9; state.hearts = 2;
     state.gravityIndex = 3; state.gravity = GRAVITIES[3];
-    toast('Floor V: a 5-cell fall west — pendulums bite every third tick.');
+    toast('Floor V: the fall west ends at lift A — pendulums bite every third tick.');
   } else if (name === 'end') {
     loadFloor(0);
     walkRoute(1, true);
@@ -493,6 +527,7 @@ if (shot) {
     'then press Q or E to rotate gravity and slide until a wall catches you. ' +
     'The teal fall line and Q / E rings show every landing first; Space drops ' +
     'along the gravity you set, and a brass thread marks the route you took. ' +
+    'Brass lift cages carry you across the tower; click any cell to walk there. ' +
     'Take the golden key-cog, ring the bell door, mind the pendulums: they bite ' +
     'every third tick. Your map fills as you walk; every move and turn is counted.',
     '⚙ ⚙ ⚙', 'Begin the climb',
