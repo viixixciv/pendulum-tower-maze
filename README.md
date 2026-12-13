@@ -15,7 +15,7 @@ either cage of a letter carries you to its mate, and a fall line that
 crosses a cage ends there — and clicking any cell walks the shortest
 route to it, every move and pendulum tick counted. Take the golden key-cog, ring the bell
 door, collect cogs off the shortest route, and mind the pendulums — they
-bite every third tick. The tower map fills as you walk; every run is timed,
+bite every third tick. The maze owns 86% of the frame — a slim instrument strip, named YOU / KEY / EXIT markers, and a thick coral route readable at thumbnail size. The tower map fills as you walk; every run is timed,
 every move and gravity turn counted against par, with hints (+10s), undo,
 pause, and synthesized clockwork sound. Fully
 offline: static files under `game/`, no network, no assets, all art and audio

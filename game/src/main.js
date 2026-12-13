@@ -469,10 +469,49 @@ function stageShot(name) {
   };
   if (name === 'start') {
     loadFloor(1);
-    walkRoute(0.62, false);
+    // Cover staging crosses a counterweight lift for real: walk the
+    // solver route into cage A, ride to its mate (trail breaks, as in
+    // play), then walk on toward the key-cog.
+    const lift = state.floor.lifts[0];
+    if (lift) {
+      const into = bfsPath(state.maze, state.player, lift.a);
+      const onward = bfsPath(state.maze, lift.b, state.floor.keyCell);
+      const upto = Math.max(2, Math.floor(onward.length * 0.55));
+      const legs = [into, onward.slice(0, upto)];
+      state.trail = [{ ...state.player }];
+      legs.forEach((leg, li) => {
+        if (li === 1) state.trail.push(null, { ...lift.b });
+        for (let i = 1; i < leg.length; i++) {
+          state.player = { ...leg[i] };
+          state.visited.add(key(leg[i].x, leg[i].y));
+          state.trail.push({ ...leg[i] });
+          state.moves += 1; state.tick += 1;
+          for (const cog of state.floor.cogs) {
+            if (cog.x === leg[i].x && cog.y === leg[i].y) state.cogsTaken.add(key(cog.x, cog.y));
+          }
+        }
+      });
+      state.visited.add(key(lift.a.x, lift.a.y));
+      state.visited.add(key(lift.b.x, lift.b.y));
+      for (const c of state.trail) {
+        if (!c) continue;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = c.x + dx, ny = c.y + dy;
+          if (nx >= 0 && ny >= 0 && nx < state.maze.cols && ny < state.maze.rows && canGo(state.maze, c.x, c.y, dx, dy)) {
+            state.visited.add(key(nx, ny));
+          }
+        }
+      }
+      for (const cog of state.floor.cogs.slice(0, 3)) {
+        state.cogsTaken.add(key(cog.x, cog.y));
+        state.visited.add(key(cog.x, cog.y));
+      }
+    } else {
+      walkRoute(0.62, false);
+    }
     state.elapsed = 47.3; state.turns = 3;
     state.gravityIndex = 2; state.gravity = GRAVITIES[2];
-    toast('Q/E rotate gravity · Space drops the teal line · cages are lifts');
+    toast('YOU rode lift A — now take the KEY, then ring EXIT · Q/E rotate gravity');
   } else if (name === 'play') {
     loadFloor(2);
     walkRoute(0.55, true);

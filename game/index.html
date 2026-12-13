@@ -13,7 +13,7 @@
       <canvas id="brandGear" width="54" height="54" aria-hidden="true"></canvas>
       <div>
         <h1>PENDULUM TOWER</h1>
-        <p>Rotate gravity. Steal the key-cog. Ring the bell before the tower winds down.</p>
+        <p><b class="youTag">YOU</b> → <b class="keyTag">KEY</b> → <b class="exitTag">EXIT</b> · Q/E rotate gravity · Space drops</p>
       </div>
     </div>
     <div id="floorBadge">
@@ -24,7 +24,7 @@
 
   <main id="stage">
     <section id="boardWrap">
-      <canvas id="board" width="962" height="640" aria-label="Maze board. Arrow keys or WASD move, Q and E rotate gravity, H shows a hint, U undoes."></canvas>
+      <canvas id="board" width="1104" height="652" aria-label="Maze board. Arrow keys or WASD move, Q and E rotate gravity, H shows a hint, U undoes."></canvas>
       <div id="overlay" hidden>
         <h2 id="overlayTitle">The tower is wound</h2>
         <p id="overlayText"></p>
@@ -57,8 +57,8 @@
       </div>
 
       <figure id="mapBox">
-        <figcaption>TOWER MAP — fills as you walk <span id="mapPct">0%</span></figcaption>
-        <canvas id="minimap" width="256" height="126"></canvas>
+        <figcaption>MAP <span id="mapPct">0%</span></figcaption>
+        <canvas id="minimap" width="130" height="86"></canvas>
         <div class="legend">
           <span><i class="dot you"></i>you</span>
           <span><i class="dot key"></i>key-cog</span>
@@ -68,7 +68,7 @@
       </figure>
 
       <div id="objective">
-        <h3>THE CLIMB</h3>
+        <h3>YOU → KEY → EXIT</h3>
         <ol>
           <li id="objKey">Take the golden key-cog</li>
           <li id="objBell">Reach the bell door and ring it</li>

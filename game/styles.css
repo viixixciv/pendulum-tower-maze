@@ -13,19 +13,20 @@ body{background:
    and a slim instrument panel, not the other way round. Every cell,
    the keeper, and the fall line stay readable when the whole frame is
    shrunk to a contact-sheet thumbnail. */
-#app{width:1280px;height:720px;margin:0 auto;padding:10px 14px 8px;overflow:hidden}
-#masthead{display:flex;justify-content:space-between;align-items:center;height:52px}
+#app{width:1280px;height:720px;margin:0 auto;padding:8px;overflow:hidden}
+#masthead{display:flex;justify-content:space-between;align-items:center;height:44px}
 .brand{display:flex;gap:12px;align-items:center}
-.brand h1{margin:0;font-size:30px;letter-spacing:5px;color:var(--ink);
+.brand h1{margin:0;font-size:27px;letter-spacing:5px;color:var(--ink);
   text-shadow:0 2px 0 #000,0 0 22px rgba(242,179,61,.35)}
-.brand p{margin:1px 0 0;font-style:italic;color:var(--brass);font-size:14.5px}
+.brand p{margin:1px 0 0;color:var(--brass);font-size:16px;letter-spacing:.4px}
+.youTag{color:#fff;background:#5b2a86;padding:1px 8px;border-radius:999px}.keyTag{color:#1c1204;background:#ffd75e;padding:1px 8px;border-radius:999px}.exitTag{color:#04211e;background:#2dd4bf;padding:1px 8px;border-radius:999px}
 #floorBadge{text-align:right;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));
   padding:6px 14px;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,220,150,.18)}
-#floorName{display:block;font-size:18px;letter-spacing:1px;color:var(--ink)}
+#floorName{display:block;font-size:15px;letter-spacing:1px;color:var(--ink)}
 #floorSub{display:block;font-size:12px;color:var(--dim);letter-spacing:2px;text-transform:uppercase}
-#stage{display:flex;gap:12px;margin-top:6px}
-#boardWrap{position:relative;width:962px;height:640px;flex:0 0 962px}
-#board{display:block;width:962px;height:640px;border-radius:14px;
+#stage{display:flex;gap:10px;margin-top:6px}
+#boardWrap{position:relative;width:1104px;height:652px;flex:0 0 1104px}
+#board{display:block;width:1104px;height:652px;border-radius:14px;
   border:3px solid var(--brass2);box-shadow:0 18px 44px rgba(0,0,0,.65),inset 0 0 0 1px #000;
   transition:transform .28s ease;cursor:pointer;background:#e9dcbc}
 #board.tiltL{transform:rotate(-1.1deg) scale(.995)}
@@ -45,18 +46,19 @@ body{background:
   background:rgba(9,22,36,.92);border:1.5px solid var(--teal);color:#eafffb;
   padding:7px 18px;border-radius:999px;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}
-#panel{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
-.statRow{display:flex;gap:8px}
+/* v4 pivot: the panel is a 150px instrument strip; the maze owns 86% of the frame. */
+#panel{flex:0 0 150px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.statRow{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .stat{flex:1;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
   border-radius:10px;padding:5px 6px 6px;text-align:center}
 .stat label{display:block;font-size:10px;letter-spacing:2px;color:var(--dim)}
-.stat strong{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat strong{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
 #statHearts{color:var(--red);letter-spacing:2px}
 #gravityBox{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 8px;background:linear-gradient(90deg,#0d3b3a,#132636);
   border:1.5px solid #1f7a6e;border-radius:10px;padding:6px 10px}
 #gravityBox span{font-size:10.5px;letter-spacing:2px;color:#9fe8df}
-#gravityDir{font-size:19px;color:var(--teal);letter-spacing:1px;flex:1}
-.gravBtns{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;grid-column:1/-1}
+#gravityDir{font-size:15px;color:var(--teal);letter-spacing:1px;flex:1}
+.gravBtns{display:grid;grid-template-columns:1fr 1fr;gap:5px;grid-column:1/-1}
 .gravBtns button{padding:6px 2px;white-space:nowrap}
 #statKey{font-size:16px;white-space:nowrap}
 button{font:inherit;color:var(--ink);background:linear-gradient(180deg,#21455e,#16304a);
@@ -68,17 +70,23 @@ button small{color:var(--dim)}
   border-radius:10px;padding:8px 10px 6px}
 #mapBox figcaption{font-size:10.5px;letter-spacing:1.6px;color:var(--dim);display:flex;justify-content:space-between}
 #mapPct{color:var(--teal)}
-#minimap{display:block;width:100%;height:126px;margin-top:5px;border-radius:6px;background:#0b1826}
-.legend{display:flex;gap:10px;font-size:11.5px;color:var(--dim);padding:5px 2px 2px;flex-wrap:wrap}
+#minimap{display:block;width:100%;height:86px;margin-top:5px;border-radius:6px;background:#0b1826}
+.legend{display:flex;gap:6px;font-size:10px;color:var(--dim);padding:5px 2px 2px;flex-wrap:wrap}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .dot.you{background:#fff}.dot.key{background:#ffd75e}.dot.bell{background:var(--teal)}.dot.cog{background:var(--brass)}
 #objective{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
   border-radius:10px;padding:8px 13px 6px}
 #objective h3{margin:0;font-size:11px;letter-spacing:3px;color:var(--brass)}
-#objective ol{margin:5px 0 4px;padding-left:19px;font-size:13.5px;line-height:1.42}
+#objective ol{margin:4px 0 2px;padding-left:16px;font-size:11.5px;line-height:1.35}
 #objective li.done{color:var(--teal);text-decoration:line-through}
 #controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-#controls button{padding:7px 4px;font-size:13.5px}
-#keys{margin:0;font-size:12px;line-height:1.45;color:var(--dim)}
+#controls button{padding:6px 2px;font-size:11.5px}
+#keys{margin:0;font-size:10.5px;line-height:1.45;color:var(--dim)}
 #keys b{color:var(--ink)}
 #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Strip fit: everything in 652px, nothing clipped at the bottom. */
+#objective li:nth-child(3){display:none}
+#keys{display:none}
+#controls{gap:5px}
+.legend{flex-wrap:nowrap;white-space:nowrap}

@@ -108,8 +108,8 @@ function drawFloor(ctx, geom, state) {
       // Corridors must read at thumbnail size: pale stone, walked cells
       // lamplit gold, walls (drawn later) near-black with a brass cap.
       ctx.fillStyle = (x + y) % 2 === 0
-        ? (walked ? '#a9dcc6' : '#efdfba')
-        : (walked ? '#98d2b6' : '#e2cd9e');
+        ? (walked ? '#7fd8bd' : '#f4e8c8')
+        : (walked ? '#63c9a9' : '#e9d7ab');
       ctx.fillRect(px, py, s, s);
       if (walked) {
         ctx.fillStyle = 'rgba(255,255,255,.22)';
@@ -157,7 +157,7 @@ function drawWalls(ctx, geom, state) {
 function drawCellLabel(ctx, cx, py, s, text, color) {
   // The label lives inside its own cell on a dark pill, so a key or door
   // on the top row can never clip against the board edge.
-  const size = Math.max(10, Math.min(16, s * 0.32));
+  const size = Math.max(12, Math.min(21, s * 0.4));
   ctx.font = `bold ${size}px Georgia, serif`;
   const w = ctx.measureText(text).width + 8;
   const y = py + s - size - 5;
@@ -190,8 +190,8 @@ function drawBrassThread(ctx, geom, state) {
     }
     ctx.stroke();
   };
-  pass('rgba(255,255,255,.9)', Math.max(7, geom.cell * 0.24));
-  pass(CORAL, Math.max(4, geom.cell * 0.15));
+  pass('rgba(255,255,255,.95)', Math.max(9, geom.cell * 0.32));
+  pass(CORAL, Math.max(6, geom.cell * 0.21));
   const start = state.trail[0];
   if (start) {
     ctx.fillStyle = CORAL;
@@ -479,6 +479,14 @@ function drawKeeper(ctx, geom, state, time) {
   ctx.fillStyle = '#ffd75e';
   ctx.beginPath(); ctx.arc(lx, ly, s * 0.075, 0, Math.PI * 2); ctx.fill();
   if (state.hasKey) drawGear(ctx, cx - s * 0.3, cy - s * 0.34, s * 0.15, 8, time / 400, '#ffd75e', '#173f3a');
+  // YOU pill: the player must be named, not just findable, at thumbnail size.
+  ctx.font = `bold ${Math.max(12, s * 0.34)}px Georgia, serif`;
+  const yw = ctx.measureText('YOU').width + 12;
+  const yy = Math.max(py + 2, cy - s * 0.78);
+  ctx.fillStyle = '#5b2a86'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(cx - yw / 2, yy, yw, Math.max(16, s * 0.42), 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+  ctx.fillText('YOU', cx, yy + Math.max(12, s * 0.32));
 }
 
 
